@@ -19,7 +19,10 @@ with psycopg.connect(
             version = cursor.fetchone()[0]
             print("Connected to:", version)
 
-            cursor.execute(f"SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'customers' ORDER BY ordinal_position;")
-            row_count = cursor.fetchall()
-            for row in row_count:
-                  print(row)
+            for table in ["customers", "policies", "claims"]:
+                print(f'Column names of the table {table}')
+                print('*' * 50)
+                cursor.execute(f"SELECT column_name, data_type FROM information_schema.columns WHERE table_name = '{table}' ORDER BY ordinal_position;")
+                row_count = cursor.fetchall()
+                for row in row_count:
+                    print(row[0],'-',row[1])
