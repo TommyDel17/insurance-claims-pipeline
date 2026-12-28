@@ -3,6 +3,8 @@ import os
 import psycopg
 from dotenv import load_dotenv
 
+
+
 # Read the settings from the .env file
 load_dotenv()
 
