@@ -49,29 +49,20 @@ def empty_to_none(value):
     else:
         return value
 
-
 def read_csv(file_path):
     with open(file_path, newline="", encoding="utf-8") as csv_file:
         reader = csv.DictReader(csv_file)
         rows = list(reader)
-
     cleaned_rows = []
-
     for row in rows:
         cleaned_row = {}
-
         for column_name, value in row.items():
             cleaned_row[column_name] = empty_to_none(value)
-
         cleaned_rows.append(cleaned_row)
-
     return cleaned_rows
 
 
 def get_connection():
-    # TODO: call load_dotenv(), then
-    #       return psycopg.connect(...) with the same five settings as before
-    # Read the settings from the .env file
     load_dotenv()
 
     return psycopg.connect(
@@ -81,16 +72,32 @@ def get_connection():
         user=os.getenv("DB_USER"),
         password=os.getenv("DB_PASSWORD"),
     )
-        
+
+def clear_tables(cursor):
+    cursor.execute("TRUNCATE customers, policies, claims;")
+    print("Cleared all tables")
+
 def load_table(cursor, insert_sql, file_path, table_name):
     rows = read_csv(file_path)
     cursor.executemany(insert_sql, rows)
     print("Inserted", len(rows), "rows into", table_name)
+    return len(rows)
 
+def check_row_count(cursor, table_name, expected_count):
+    cursor.execute(f"SELECT COUNT(*) FROM {table_name};")
+    actual_count = cursor.fetchone()[0]
+    if actual_count != expected_count:
+        raise ValueError("Row count mismatch in " + table_name)
+    else:
+        print(f"Check passed: {table_name} has {actual_count} rows")
 
 if __name__ == "__main__":
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            load_table(cursor, INSERT_CUSTOMER_SQL, "data/customers.csv", "customers")
-            load_table(cursor, INSERT_POLICY_SQL, "data/policies.csv", "policies")
-            load_table(cursor, INSERT_CLAIM_SQL, "data/claims.csv", "claims")
+            clear_tables(cursor)
+            customers_loaded = load_table(cursor, INSERT_CUSTOMER_SQL, "data/customers.csv", "customers")
+            check_row_count(cursor, "customers", customers_loaded)
+            policies_loaded = load_table(cursor, INSERT_POLICY_SQL, "data/policies.csv", "policies")
+            check_row_count(cursor, "policies", policies_loaded)
+            claims_loaded = load_table(cursor, INSERT_CLAIM_SQL, "data/claims.csv", "claims")
+            check_row_count(cursor, "claims", claims_loaded)
