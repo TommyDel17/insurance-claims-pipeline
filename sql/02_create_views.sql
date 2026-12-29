@@ -23,13 +23,24 @@ FROM claims cl
 JOIN policies p ON cl.policy_id = p.policy_id
 JOIN customers c ON p.customer_id = c.customer_id;
 
+DROP VIEW IF EXISTS claims_by_cause;
+
+CREATE VIEW claims_by_cause AS
 SELECT
-    claim_id,
-    first_name,
-    last_name,
-    policy_type,
-    days_to_report,
-    claim_amount
+    claim_cause,
+    COUNT(*) AS number_of_claims,
+    SUM(claim_amount) AS total_claimed,
+    ROUND(AVG(claim_amount), 2) AS average_claim
 FROM claims_full
-WHERE days_to_report > 30
-ORDER BY days_to_report DESC;
+GROUP BY claim_cause;
+
+
+DROP VIEW IF EXISTS claims_by_month;
+
+CREATE VIEW claims_by_month AS
+SELECT
+    TO_CHAR(date_of_loss, 'YYYY-MM') AS loss_month,
+    COUNT(*) AS number_of_claims,
+    SUM(claim_amount) AS total_claimed
+FROM claims_full
+GROUP BY loss_month;
